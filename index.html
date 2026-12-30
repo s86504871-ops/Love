@@ -1,0 +1,52 @@
+<!doctype html><html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Для тебя</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>html,body{margin:0;height:100%;background:#16060e;overflow:hidden}canvas{width:100%;height:100%;display:block}</style>
+<canvas></canvas>
+<script>
+window.Telegram?.WebApp?.expand();
+const cv=document.querySelector('canvas'),g=cv.getContext('2d'),TEXT='люблю тебя, пуся',WORD='люблютебяпуся';
+const L=[[3,.34,1.45,.95],[4,.5,1.42,.72],[5,.66,1.4,.52],[5,.82,1.36,.34],[6,1,1.3,.14]];
+const pts=[];
+L.forEach((l,n)=>{for(let i=0;i<l[0];i++)for(let a=0;a<44;a++)for(let b=0;b<44;b++)
+pts.push({n,i,u:.04+.96*a/43,v:b/21.5-1,r:Math.random(),q:Math.random()})});
+const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+let W,H,start=null;
+function size(){const d=Math.min(devicePixelRatio,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0)}
+size();onresize=size;onclick=()=>start=null;
+function draw(ms){
+  start??=ms;const t=(ms-start)/1000,bloom=ease((t-.8)/4.5),k=Math.max(t-11,0),S=Math.min(W*.43,H*.3),C=5,cells=new Map();
+  g.fillStyle='#16060e';g.fillRect(0,0,W,H);
+  const bg=g.createRadialGradient(W/2,H/2,0,W/2,H/2,S*2);bg.addColorStop(0,'#5c0e2e');bg.addColorStop(1,'#16060e');
+  g.fillStyle=bg;g.fillRect(0,0,W,H);
+  for(const p of pts){
+    const [count,len,closed,open]=L[p.n],{u,v}=p,tilt=closed+(open-closed)*bloom;
+    const phi=2*Math.PI*p.i/count+p.n*.9+Math.min(t,11)*.25,r=len*u*Math.cos(tilt);
+    const w=len*.95*Math.sin(Math.PI*Math.min(u*.72,1))**.7*v;
+    const x=r*Math.cos(phi)-w*Math.sin(phi),y=r*Math.sin(phi)+w*Math.cos(phi);
+    const z=len*u*Math.sin(tilt)+.16*len*v*v*u-.22*len*u**4*bloom-.04*p.n;
+    const cx=Math.floor((W/2+x*S)/C),cy=Math.floor((H/2+(y*.93-z*.37)*S)/C),d=y*.37+z*.93,key=cx+','+cy,old=cells.get(key);
+    if(old&&old.d>d)continue;
+    const edge=Math.max(0,(u-.82)/.18,(Math.abs(v)-.8)/.2);
+    cells.set(key,{cx,cy,d,p,s:.18+.45*u+.5*edge+.14*Math.cos(phi+2.3)-.05*p.n});
+  }
+  g.font='bold 7px monospace';g.textAlign='center';g.textBaseline='middle';
+  for(const c of cells.values()){
+    const s=Math.max(0,Math.min(1,c.s));
+    g.globalAlpha=Math.max(0,1-k/(1+2*c.p.q));
+    g.fillStyle=`hsl(345 80% ${14+s*68}%)`;
+    g.fillText(WORD[Math.abs(c.cx+c.cy*3)%WORD.length],c.cx*C+k*k*(40+130*c.p.r),c.cy*C+k*(c.p.q-.6)*110);
+  }
+  g.globalAlpha=1;
+  if(k>1.2){
+    const m=Math.floor(70*ease((k-1.2)/1.2));g.font='14px monospace';g.fillStyle='#ff6e96';
+    for(let i=0;i<m;i++){const q=i/69*2*Math.PI,s=S/18;
+      g.fillText(WORD[i%WORD.length],W/2+s*16*Math.sin(q)**3,H/2-s*(13*Math.cos(q)-5*Math.cos(2*q)-2*Math.cos(3*q)-Math.cos(4*q)))}
+  }
+  g.font=`${Math.min(30,W*.075)}px sans-serif`;g.fillStyle='#ffe6ee';
+  g.fillText(TEXT.slice(0,Math.floor(Math.max(t-.4,0)*8))+(t*2%2<1?'|':' '),W/2,H*.13);
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+</script></html>
